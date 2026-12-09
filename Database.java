@@ -1,15 +1,8 @@
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 
 // The database part of the project: saves the data in a SQLite file (lostandfound.db)
 // so nothing is lost when the program is closed.
-// The data structures (BST, queue, linked list) are still used while the program runs.
-// The database is the permanent copy: we load it when the program starts
-// and we write every change to it.
+// The database is the permanent copy: we load it when the program starts & we write every change to it.
 public class Database {
 
     private static Connection connection = null; // the open link to the database file
@@ -19,7 +12,7 @@ public class Database {
     static boolean open() {
         try {
             connection = DriverManager.getConnection("jdbc:sqlite:lostandfound.db"); // jdbc:sqlite:<file name>
-            Statement st = connection.createStatement(); // a statement is used to send SQL text to the database
+            Statement st = connection.createStatement(); // statement is used to send SQL text to the database
             st.execute("CREATE TABLE IF NOT EXISTS items ("
                     + "id INTEGER PRIMARY KEY, description TEXT, category TEXT, "
                     + "dateFound TEXT, locationFound TEXT, status TEXT)");
