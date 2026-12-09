@@ -11,12 +11,15 @@ public class Database {
     // returns false if the SQLite driver jar is missing -> the program then works in memory only, like before
     static boolean open() {
         try {
-            connection = DriverManager.getConnection("jdbc:sqlite:lostandfound.db"); // jdbc:sqlite:<file name>
+            connection = DriverManager.getConnection("jdbc:sqlite:lostandfound.db"); // jdbc:sqlite:<file name> ,open connection
             Statement st = connection.createStatement(); // statement is used to send SQL text to the database
+//CREATE TABLE IF NOT EXISTS className = create new table for each class if not exist 
+// PRIMARY KEY = the column that identifies each row, so it cannot be duplicated
+//st.execute = runs the sentences and returns boolean 
             st.execute("CREATE TABLE IF NOT EXISTS items ("
                     + "id INTEGER PRIMARY KEY, description TEXT, category TEXT, "
                     + "dateFound TEXT, locationFound TEXT, status TEXT)");
-            // claims has its own number (AUTOINCREMENT) so we know which claim is the oldest
+            // claims has its own number (AUTOINCREMENT) so we know which claim is the oldest (database calculates it automatically = biggest num + 1 each time)
             st.execute("CREATE TABLE IF NOT EXISTS claims ("
                     + "num INTEGER PRIMARY KEY AUTOINCREMENT, claimerName TEXT, contact TEXT, "
                     + "itemId INTEGER, date TEXT)");
@@ -25,7 +28,7 @@ public class Database {
             st.execute("CREATE TABLE IF NOT EXISTS missing ("
                     + "num INTEGER PRIMARY KEY AUTOINCREMENT, personName TEXT, contact TEXT, "
                     + "description TEXT, dateLost TEXT, locationLost TEXT)");
-            st.close();
+            st.close(); //close the statement to free the resources
             return true;
         } catch (SQLException e) {
             System.out.println("Database not available, working in memory only: " + e.getMessage());
