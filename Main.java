@@ -1,3 +1,16 @@
+/*
+ * CSE111 - Data Structures Project
+ * Campus Lost and Found
+ * Group 11
+ *
+ * Team members:
+ * 1. Jana Ayman Mohammed Hussein Hamza - 25100109
+ * 2. Abdallah Tarek Mohamed Gomaa - 25102321
+ * 3. Karim Emad Abdelmjeed Mahmoud Eldfrawy - 25102326
+ * 4. Aisha Baher Ahmed El-Shazly - 25100272
+ * 5. Firas Ommran Ahmed Mohamed El-Sayed - 25102434
+ * 6. Youssef Mahmoud Hamed Behery - 25102327
+ */
 import java.time.LocalDate; // used to write today's date in the history
 import java.awt.*;          // window tools: BorderLayout, GridLayout, Font
 import javax.swing.*;        // window parts: JFrame, JPanel, JButton, JTextArea, JOptionPane
@@ -17,7 +30,13 @@ public class Main { // builds the window and runs the action behind every button
 
     public static void main(String[] args) {
 
-        loadSampleData();
+        Database.open(); // open the database file
+        if (Database.isEmpty()) { // first run, nothing saved yet
+            loadSampleData();
+            Database.saveSampleData(items, missing, missingCount); // copy the sample data into the database
+        } else { // next runs, bring back what was saved
+            missingCount = Database.loadAll(items, claims, history, missing);
+        }
 
         // ---------- the window ----------
         JFrame frame = new JFrame("CAMPUS LOST AND FOUND"); // create the window (the text is its title)
@@ -107,6 +126,8 @@ public class Main { // builds the window and runs the action behind every button
 
         items.insert(new Item(id, description, category, date, location)); // store it in the tree
         history.add("added", id, LocalDate.now().toString()); // write it in the log
+        Database.saveItem(items.search(id)); // save the item in the database
+        Database.saveHistory("added", id, LocalDate.now().toString()); // save it in the history table
         show("  Item #" + id + " stored."); // call show to print it in the text box
     }
 
@@ -166,6 +187,7 @@ public class Main { // builds the window and runs the action behind every button
 
         missing[missingCount] = new MissingReport(name, contact, description, date, location); // next free place
         missingCount++; // one place is used now
+        Database.saveMissing(missing[missingCount - 1]); // save the report in the database
         show("  Report saved. Staff will check the stored items.");
     }
 
@@ -189,6 +211,8 @@ public class Main { // builds the window and runs the action behind every button
 
         claims.enqueue(name, contact, id, LocalDate.now().toString()); // goes to the end of the queue
         history.add("claim", id, LocalDate.now().toString());
+        Database.saveClaim(name, contact, id, LocalDate.now().toString()); // save the claim in the database
+        Database.saveHistory("claim", id, LocalDate.now().toString()); // save it in the history table
         show("  Claim added. Position in the queue: " + claims.size());
     }
 
@@ -199,6 +223,7 @@ public class Main { // builds the window and runs the action behind every button
             return;
         }
         Claim c = claims.dequeue(); // always the oldest claim
+        Database.deleteOldestClaim(); // remove it from the database too
         Item item = items.search(c.itemId);
 
         show("  Claim by " + c.claimerName + " on item #" + c.itemId);
@@ -215,10 +240,13 @@ public class Main { // builds the window and runs the action behind every button
 
         if (answer == JOptionPane.YES_OPTION) { // ownership confirmed
             item.status = "claimed"; // the item is no longer stored
+            Database.updateStatus(c.itemId, "claimed"); // save the new status
             history.add("returned", c.itemId, LocalDate.now().toString()); // record it
+            Database.saveHistory("returned", c.itemId, LocalDate.now().toString()); // save it in the history table
             show("  Item #" + c.itemId + " returned to " + c.claimerName + ".");
         } else { // not confirmed
             history.add("rejected", c.itemId, LocalDate.now().toString()); // record the rejection
+            Database.saveHistory("rejected", c.itemId, LocalDate.now().toString()); // save it in the history table
             show("  Claim rejected. Item stays stored."); // and the item stays
         }
     }
