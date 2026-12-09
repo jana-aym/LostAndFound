@@ -2,7 +2,6 @@
  * CSE111 - Data Structures Project
  * Campus Lost and Found
  * Group 11
- *
  * Team members:
  * 1. Jana Ayman Mohammed Hussein Hamza - 25100109
  * 2. Abdallah Tarek Mohamed Gomaa - 25102321
