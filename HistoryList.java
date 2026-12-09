@@ -1,43 +1,44 @@
 public class HistoryList { //history of every action
-    private class Node { // one node of the linked list (inner class: only this class can use it)
+    // one node in the list = one action
+    private class Node {
         String action;   // claim / returned / rejected / disposed / added -> action that can be taken
-        int itemId; // which item the action was about
-        String date; // when it happened
-        Node next; // the link to the next node
-        Node(String action, int itemId, String date) { // the constructor of one node
-            this.action = action; // this.field = parameter
+        int itemId;
+        String date;
+        Node next;
+        Node(String action, int itemId, String date) {
+            this.action = action;
             this.itemId = itemId;
             this.date = date;
         }
     }
 
-    private Node head; // the first node (the oldest action)
-    private Node tail; // the last node (the newest action)
-    private int count; // how many nodes we have
+    private Node head;
+    private Node tail;
+    private int count;
 
     void add(String action, int itemId, String date) { //build nodes
-        Node n = new Node(action, itemId, date); // make the new node
+        Node n = new Node(action, itemId, date);
         if (head == null) { //if linked list empty -> insert first node
-            head = n; // the new node is the head
-            tail = n; // and the tail too
+            head = n;
+            tail = n;
         } else {
             tail.next = n; //make the element at tail point to new n
             tail = n; //move tail to the new n
         }
-        count++; // one more node
+        count++;
     }
 
-    int size() { return count; } // how many actions are saved
+    int size() { return count; }
 
 
     String printAll() { //return the whole history
-        if (head == null) return "(history is empty)"; // nothing to print
-        String result = ""; // we join the lines here
-        Node current = head; // walking pointer, starts at the head
-        while (current != null) { // go until we pass the last node
-            result += current.date + " : " + current.action // date first, then what happened
-                    + " item #" + current.itemId + "\n"; // and the item, then a new line
-            current = current.next; // move to the next node
+        if (head == null) return "(history is empty)";
+        String result = "";
+        Node current = head;
+        while (current != null) {
+            result += current.date + " : " + current.action
+                    + " item #" + current.itemId + "\n";
+            current = current.next;
         }
         return result;
     }
