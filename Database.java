@@ -1,0 +1,217 @@
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+// The database part of the project: saves the data in a SQLite file (lostandfound.db)
+// so nothing is lost when the program is closed.
+// The data structures (BST, queue, linked list) are still used while the program runs.
+// The database is the permanent copy: we load it when the program starts
+// and we write every change to it.
+public class Database {
+
+    private static Connection connection = null; // the open link to the database file
+
+    // opens the database file (it is created if it does not exist) and creates the tables
+    // returns false if the SQLite driver jar is missing -> the program then works in memory only, like before
+    static boolean open() {
+        try {
+            connection = DriverManager.getConnection("jdbc:sqlite:lostandfound.db"); // jdbc:sqlite:<file name>
+            Statement st = connection.createStatement(); // a statement is used to send SQL text to the database
+            st.execute("CREATE TABLE IF NOT EXISTS items ("
+                    + "id INTEGER PRIMARY KEY, description TEXT, category TEXT, "
+                    + "dateFound TEXT, locationFound TEXT, status TEXT)");
+            // claims has its own number (AUTOINCREMENT) so we know which claim is the oldest
+            st.execute("CREATE TABLE IF NOT EXISTS claims ("
+                    + "num INTEGER PRIMARY KEY AUTOINCREMENT, claimerName TEXT, contact TEXT, "
+                    + "itemId INTEGER, date TEXT)");
+            st.execute("CREATE TABLE IF NOT EXISTS history ("
+                    + "num INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, itemId INTEGER, date TEXT)");
+            st.execute("CREATE TABLE IF NOT EXISTS missing ("
+                    + "num INTEGER PRIMARY KEY AUTOINCREMENT, personName TEXT, contact TEXT, "
+                    + "description TEXT, dateLost TEXT, locationLost TEXT)");
+            st.close();
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Database not available, working in memory only: " + e.getMessage());
+            connection = null;
+            return false;
+        }
+    }
+
+    // true when the database is not open or has no items yet (first run) -> we need the sample data
+    static boolean isEmpty() {
+        if (connection == null) return true;
+        try {
+            Statement st = connection.createStatement();
+            ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM items"); // how many rows in items
+            rs.next(); // move to the first (and only) result row
+            int n = rs.getInt(1);
+            rs.close();
+            st.close();
+            return n == 0;
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+            return true;
+        }
+    }
+
+    // ---------- writing (called when something changes) ----------
+
+    static void saveItem(Item item) {
+        if (connection == null) return; // no database -> do nothing
+        try {
+            // the ? signs are filled by the set methods below (safer than joining the text by hand)
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT OR REPLACE INTO items VALUES (?, ?, ?, ?, ?, ?)");
+            ps.setInt(1, item.id);
+            ps.setString(2, item.description);
+            ps.setString(3, item.category);
+            ps.setString(4, item.dateFound);
+            ps.setString(5, item.locationFound);
+            ps.setString(6, item.status);
+            ps.executeUpdate(); // run the command
+            ps.close();
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    // changes the status of one item (stored -> claimed)
+    static void updateStatus(int itemId, String status) {
+        if (connection == null) return;
+        try {
+            PreparedStatement ps = connection.prepareStatement("UPDATE items SET status = ? WHERE id = ?");
+            ps.setString(1, status);
+            ps.setInt(2, itemId);
+            ps.executeUpdate();
+            ps.close();
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    static void saveClaim(String claimerName, String contact, int itemId, String date) {
+        if (connection == null) return;
+        try {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO claims (claimerName, contact, itemId, date) VALUES (?, ?, ?, ?)");
+            ps.setString(1, claimerName);
+            ps.setString(2, contact);
+            ps.setInt(3, itemId);
+            ps.setString(4, date);
+            ps.executeUpdate();
+            ps.close();
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    // the queue removes the oldest claim, so we delete the claim with the smallest number
+    static void deleteOldestClaim() {
+        if (connection == null) return;
+        try {
+            Statement st = connection.createStatement();
+            st.executeUpdate("DELETE FROM claims WHERE num = (SELECT MIN(num) FROM claims)");
+            st.close();
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    static void saveHistory(String action, int itemId, String date) {
+        if (connection == null) return;
+        try {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO history (action, itemId, date) VALUES (?, ?, ?)");
+            ps.setString(1, action);
+            ps.setInt(2, itemId);
+            ps.setString(3, date);
+            ps.executeUpdate();
+            ps.close();
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    static void saveMissing(MissingReport r) {
+        if (connection == null) return;
+        try {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO missing (personName, contact, description, dateLost, locationLost) "
+                            + "VALUES (?, ?, ?, ?, ?)");
+            ps.setString(1, r.personName);
+            ps.setString(2, r.contact);
+            ps.setString(3, r.description);
+            ps.setString(4, r.dateLost);
+            ps.setString(5, r.locationLost);
+            ps.executeUpdate();
+            ps.close();
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    // first run only: copies the sample data (already in memory) into the database
+    // the history of the sample data is one "added" line per item, with the date found
+    static void saveSampleData(BST items, MissingReport[] missing, int missingCount) {
+        Item[] all = items.inOrder();
+        for (int i = 0; i < all.length; i++) {
+            saveItem(all[i]);
+            saveHistory("added", all[i].id, all[i].dateFound);
+        }
+        for (int i = 0; i < missingCount; i++) {
+            saveMissing(missing[i]);
+        }
+    }
+
+    // ---------- reading (called once when the program starts) ----------
+
+    // reads everything from the database and puts it back in the data structures
+    // returns the number of missing reports (Main needs it for missingCount)
+    static int loadAll(BST items, ClaimQueue claims, HistoryList history, MissingReport[] missing) {
+        int missingCount = 0;
+        if (connection == null) return 0;
+        try {
+            Statement st = connection.createStatement();
+
+            ResultSet rs = st.executeQuery("SELECT * FROM items");
+            while (rs.next()) { // one loop turn for each row
+                Item item = new Item(rs.getInt("id"), rs.getString("description"),
+                        rs.getString("category"), rs.getString("dateFound"),
+                        rs.getString("locationFound"));
+                item.status = rs.getString("status"); // the saved status (the constructor sets "stored")
+                items.insert(item); // back in the tree
+            }
+            rs.close();
+
+            rs = st.executeQuery("SELECT * FROM claims ORDER BY num"); // oldest first, so the queue keeps its order
+            while (rs.next()) {
+                claims.enqueue(rs.getString("claimerName"), rs.getString("contact"),
+                        rs.getInt("itemId"), rs.getString("date"));
+            }
+            rs.close();
+
+            rs = st.executeQuery("SELECT * FROM history ORDER BY num");
+            while (rs.next()) {
+                history.add(rs.getString("action"), rs.getInt("itemId"), rs.getString("date"));
+            }
+            rs.close();
+
+            rs = st.executeQuery("SELECT * FROM missing ORDER BY num");
+            while (rs.next() && missingCount < missing.length) { // the array has a fixed size
+                missing[missingCount] = new MissingReport(rs.getString("personName"),
+                        rs.getString("contact"), rs.getString("description"),
+                        rs.getString("dateLost"), rs.getString("locationLost"));
+                missingCount++;
+            }
+            rs.close();
+            st.close();
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+        return missingCount;
+    }
+}
