@@ -1,49 +1,50 @@
-public class ClaimQueue { // a queue (FIFO): first claim in is the first claim out
-    private Claim front; // the first claim in the queue (the oldest)
-    private Claim rear; // the last claim in the queue (the newest)
-    private int count; // how many claims are waiting
+public class ClaimQueue { // the queue of claims: first come, first served
+    private Claim front;
+    private Claim rear;
+    private int count;
 
-    void enqueue(String claimerName, String contact, int itemId, String date) { // add a new claim at the end
-        Claim c = new Claim(claimerName, contact, itemId, date); // make the new node
+    void enqueue(String claimerName, String contact, int itemId, String date) {
+        Claim c = new Claim(claimerName, contact, itemId, date);
         if (rear == null) { //if queue empty -> insert first element
-            front = c; // the new node is both the front
-            rear = c; // and the rear
+            front = c;
+            rear = c;
         } else {
             rear.next = c; //make the element at rear point to the new c
             rear = c; //move rear to the new c
         }
-        count++; // one more claim waiting
+        count++;
     }
 
-    Claim dequeue() { // remove and return the claim at the front
+    Claim dequeue() {
         if (front == null) return null; //empty queue
         Claim c = front; //store the element at front (that will be deleted)
         front = front.next; //move front to the second element
         if (front == null) rear = null; //queue become empty
-        count--; // one claim left the queue
-        return c; // give the removed claim back to the caller
+        count--;
+        return c;
     }
 
-    boolean isEmpty() { // true when nothing is waiting
-        return front == null; // if there is no front node the queue is empty
+    boolean isEmpty() {
+        return front == null;
     }
 
-    int size() { // how many claims are waiting
+    int size() {
         return count;
     }
 
 
-    String printAll() { // the whole queue as text, oldest first
-        if (front == null) return "(no pending claims)"; // nothing to print
-        String result = ""; // we join the lines in this string
-        Claim c = front; // a walking pointer, starts at the front
-        int i = 1; // the number we show in front of each line
-        while (c != null) { // go until we pass the last node
-            result += i + ") " + c.claimerName // += adds to the end of the string
+    // the whole queue as text, oldest claim first
+    String printAll() {
+        if (front == null) return "(no pending claims)";
+        String result = "";
+        Claim c = front;
+        int i = 1;
+        while (c != null) {
+            result += i + ") " + c.claimerName
                     + " wants item #" + c.itemId
-                    + " (contact: " + c.contact + ", date: " + c.date + ")\n"; // \n = new line
-            c = c.next; // move to the next node
-            i++; // next line number
+                    + " (contact: " + c.contact + ", date: " + c.date + ")\n";
+            c = c.next;
+            i++;
         }
         return result;
     }
