@@ -22,9 +22,12 @@ public class Database {
             // claims has its own number (AUTOINCREMENT) so we know which claim is the oldest (database calculates it automatically = biggest num + 1 each time)
             st.execute("CREATE TABLE IF NOT EXISTS claims ("
                     + "num INTEGER PRIMARY KEY AUTOINCREMENT, claimerName TEXT, contact TEXT, "
-                    + "itemId INTEGER, date TEXT, identifyingDetails TEXT)");
-            // adds the column to a database file created before this change
+                    + "itemId INTEGER, date TEXT, identifyingDetails TEXT, "
+                    + "verified INTEGER DEFAULT 0, outcome TEXT DEFAULT 'pending')");
+            // adds the columns to a database file created before this change
             try { st.execute("ALTER TABLE claims ADD COLUMN identifyingDetails TEXT"); } catch (SQLException exists) { }
+            try { st.execute("ALTER TABLE claims ADD COLUMN verified INTEGER DEFAULT 0"); } catch (SQLException exists) { }
+            try { st.execute("ALTER TABLE claims ADD COLUMN outcome TEXT DEFAULT 'pending'"); } catch (SQLException exists) { }
             st.execute("CREATE TABLE IF NOT EXISTS history ("
                     + "num INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, itemId INTEGER, date TEXT)");
             st.execute("CREATE TABLE IF NOT EXISTS missing ("
@@ -108,13 +111,18 @@ public class Database {
         }
     }
 
-    // the queue removes the oldest claim, so we delete the claim with the smallest number
-    static void deleteOldestClaim() {
+    // the queue removes the oldest pending claim, so we mark the claim with the smallest number
+    // the row stays in the table, which is how a processed claim is still recorded after it leaves the queue
+    static void markOldestClaimProcessed(String outcome, boolean verified) {
         if (connection == null) return;
         try {
-            Statement st = connection.createStatement();
-            st.executeUpdate("DELETE FROM claims WHERE num = (SELECT MIN(num) FROM claims)");
-            st.close();
+            PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE claims SET outcome = ?, verified = ? "
+                            + "WHERE num = (SELECT MIN(num) FROM claims WHERE COALESCE(outcome, 'pending') = 'pending')");
+            ps.setString(1, outcome);
+            ps.setInt(2, verified ? 1 : 0);
+            ps.executeUpdate();
+            ps.close();
         } catch (SQLException e) {
             System.out.println("Database error: " + e.getMessage());
         }
@@ -153,6 +161,33 @@ public class Database {
         }
     }
 
+    // every claim that has been processed, oldest first, with who claimed, what they said and whether it was verified
+    static String processedClaimsText() {
+        if (connection == null) return "(no database: processed claims are not stored)";
+        String result = "";
+        try {
+            Statement st = connection.createStatement();
+            ResultSet rs = st.executeQuery("SELECT * FROM claims "
+                    + "WHERE COALESCE(outcome, 'pending') <> 'pending' ORDER BY num");
+            while (rs.next()) {
+                result += "claim #" + rs.getInt("num")
+                        + " | item #" + rs.getInt("itemId")
+                        + " | " + rs.getString("claimerName")
+                        + " | " + rs.getString("outcome")
+                        + " | verified: " + (rs.getInt("verified") == 1 ? "yes" : "no")
+                        + " | " + rs.getString("date") + "\n"
+                        + "     contact: " + rs.getString("contact")
+                        + " | details: " + rs.getString("identifyingDetails") + "\n";
+            }
+            rs.close();
+            st.close();
+        } catch (SQLException e) {
+            return "Database error: " + e.getMessage();
+        }
+        if (result.equals("")) return "(no processed claims yet)";
+        return result;
+    }
+
     // first run only: copies the sample data (already in memory) into the database
     // the history of the sample data is one "added" line per item, with the date found
     static void saveSampleData(BST items, MissingReport[] missing, int missingCount) {
@@ -186,7 +221,7 @@ public class Database {
             }
             rs.close();
 
-            rs = st.executeQuery("SELECT * FROM claims ORDER BY num"); // oldest first, so the queue keeps its order
+            rs = st.executeQuery("SELECT * FROM claims WHERE COALESCE(outcome, 'pending') = 'pending' ORDER BY num"); // oldest pending first
             while (rs.next()) {
                 claims.enqueue(rs.getString("claimerName"), rs.getString("contact"),
                         rs.getInt("itemId"), rs.getString("date"), rs.getString("identifyingDetails"));

@@ -64,6 +64,7 @@ public class BST { // binary search tree of the items, keyed by id
     }
 
     String printByCategory(String category) { //items of one category
+        if (category.trim().equals("")) return "(type a category to search)";
         Item[] all = inOrder();
         String result = "";
         for (int i = 0; i < all.length; i++) {
@@ -77,6 +78,7 @@ public class BST { // binary search tree of the items, keyed by id
     //.equalsIgnoreCase() search ignoring the capital letters
 
     String printByLocation(String location) { //items found in one location
+        if (location.trim().equals("")) return "(type a location to search)";
         Item[] all = inOrder();
         String result = "";
         for (int i = 0; i < all.length; i++) {
@@ -90,6 +92,7 @@ public class BST { // binary search tree of the items, keyed by id
 
 
     String printByDate(String date) { //items found on one date
+        if (date.trim().equals("")) return "(type a date to search)";
         Item[] all = inOrder();
         String result = "";
         for (int i = 0; i < all.length; i++) {

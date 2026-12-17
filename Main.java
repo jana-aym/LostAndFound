@@ -67,6 +67,7 @@ public class Main { // builds the window and runs the action behind every button
         addButton(buttons, "14. Show missing-item reports", () -> showMissingReports());
         addButton(buttons, "15. Change an item's status", () -> changeStatus());
         addButton(buttons, "16. Search missing-item reports", () -> searchMissingReports());
+        addButton(buttons, "17. Show processed claims", () -> showProcessedClaims());
         addButton(buttons, "Clear screen", () -> output.setText(""));
         addButton(buttons, "0. Exit", () -> System.exit(0));
         frame.add(buttons, BorderLayout.WEST);
@@ -226,7 +227,6 @@ public class Main { // builds the window and runs the action behind every button
             return;
         }
         Claim c = claims.dequeue(); // always the oldest claim
-        Database.deleteOldestClaim();
         Item item = items.search(c.itemId);
 
         show("  Claim by " + c.claimerName + " on item #" + c.itemId);
@@ -246,17 +246,20 @@ public class Main { // builds the window and runs the action behind every button
             if (!item.status.equals("stored")) { // someone already took it
                 history.add("rejected", c.itemId, LocalDate.now().toString());
                 Database.saveHistory("rejected", c.itemId, LocalDate.now().toString());
+                Database.markOldestClaimProcessed("rejected", true); // ownership was verified, the item was gone
                 show("  Item #" + c.itemId + " is already " + item.status + ". Claim rejected.");
             } else {
                 item.status = "claimed"; // the item is no longer stored
                 Database.updateStatus(c.itemId, "claimed");
                 history.add("returned", c.itemId, LocalDate.now().toString());
                 Database.saveHistory("returned", c.itemId, LocalDate.now().toString());
+                Database.markOldestClaimProcessed("returned", true);
                 show("  Item #" + c.itemId + " returned to " + c.claimerName + ".");
             }
         } else { // not confirmed
             history.add("rejected", c.itemId, LocalDate.now().toString());
             Database.saveHistory("rejected", c.itemId, LocalDate.now().toString());
+            Database.markOldestClaimProcessed("rejected", false);
             show("  Claim rejected. Item stays stored.");
         }
     }
@@ -342,6 +345,10 @@ public class Main { // builds the window and runs the action behind every button
     static void searchMissingReports() {
         String word = ask("Word in the description, location or name:");
         if (word == null) return;
+        if (word.trim().equals("")) {
+            show("  (type a word to search for)");
+            return;
+        }
         String w = word.toLowerCase();
         int found = 0;
         for (int i = 0; i < missingCount; i++) {
@@ -353,6 +360,11 @@ public class Main { // builds the window and runs the action behind every button
             }
         }
         if (found == 0) show("  (no report matches)");
+    }
+
+    // ---------- 17 ----------
+    static void showProcessedClaims() {
+        show(Database.processedClaimsText());
     }
 
     // sample data so the program can be demonstrated straight away
