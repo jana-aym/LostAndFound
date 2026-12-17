@@ -105,6 +105,7 @@ public class BST { // binary search tree of the items, keyed by id
     }
 
     String printByDescription(String keyword) { //items whose description contains the keyword
+        if (keyword.trim().equals("")) return "(type a word to search for)";
         Item[] all = inOrder();
         String result = "";
         for (int i = 0; i < all.length; i++) {
