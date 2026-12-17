@@ -19,6 +19,13 @@ public class Database {
 
     private static Connection connection = null; // the open link to the database file
 
+    // one place for every database message: the console and the window both get it,
+    // so a missing jar or a locked file is visible in the program and not only in a terminal
+    static void report(String message) {
+        System.out.println(message);
+        Main.show("  " + message);
+    }
+
     // opens the database file (it is created if it does not exist) and creates the tables
     // returns false if the SQLite driver jar is missing -> the program then works in memory only, like before
     static boolean open() {
@@ -48,7 +55,7 @@ public class Database {
             st.close(); //close the statement to free the resources
             return true;
         } catch (SQLException e) {
-            System.out.println("Database not available, working in memory only: " + e.getMessage());
+            report("Database not available, working in memory only: " + e.getMessage());
             connection = null;
             return false;
         }
@@ -66,7 +73,7 @@ public class Database {
             st.close();
             return n == 0;
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
             return true;
         }
     }
@@ -88,7 +95,7 @@ public class Database {
             ps.executeUpdate(); // run the command
             ps.close();
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
         }
     }
 
@@ -102,7 +109,7 @@ public class Database {
             ps.executeUpdate();
             ps.close();
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
         }
     }
 
@@ -119,7 +126,7 @@ public class Database {
             ps.executeUpdate();
             ps.close();
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
         }
     }
 
@@ -136,7 +143,7 @@ public class Database {
             ps.executeUpdate();
             ps.close();
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
         }
     }
 
@@ -151,7 +158,7 @@ public class Database {
             ps.executeUpdate();
             ps.close();
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
         }
     }
 
@@ -169,7 +176,7 @@ public class Database {
             ps.executeUpdate();
             ps.close();
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
         }
     }
 
@@ -265,7 +272,7 @@ public class Database {
             rs.close();
             st.close();
         } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
+            report("Database error: " + e.getMessage());
         }
         return missingCount;
     }

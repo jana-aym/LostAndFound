@@ -97,16 +97,32 @@ public class Main { // builds the window and runs the action behind every button
         return answer.trim();
     }
 
-    // returns -1 if cancelled or if the text is not a number
+    // returns -1 if cancelled, if the text is not a number, or if the number is negative
     static int readInt(String question) {
         String line = ask(question);
-        if (line == null) return -1;
+        if (line == null) return -1; // Cancel: the caller stops
         try {
-            return Integer.parseInt(line);
+            int value = Integer.parseInt(line);
+            if (value < 0) { // an id is never negative, so this is a typing mistake
+                show("  An id cannot be negative.");
+                return -1;
+            }
+            return value;
         } catch (NumberFormatException e) { // the user typed letters
             show("  Please type a number.");
             return -1;
         }
+    }
+
+    // asks for a value that must not be empty: Cancel and an empty box both stop the action
+    static String askFilled(String question) {
+        String answer = ask(question);
+        if (answer == null) return null;
+        if (answer.equals("")) {
+            show("  This cannot be empty, so nothing was saved.");
+            return null;
+        }
+        return answer;
     }
 
     // ---------- 1 ----------
@@ -117,13 +133,13 @@ public class Main { // builds the window and runs the action behind every button
             show("  This id is already used.");
             return;
         }
-        String description = ask("Description:");
+        String description = askFilled("Description:");
         if (description == null) return;
-        String category = ask("Category:");
+        String category = askFilled("Category:");
         if (category == null) return;
-        String date = ask("Date found (yyyy-mm-dd):");
+        String date = askFilled("Date found (yyyy-mm-dd):");
         if (date == null) return;
-        String location = ask("Location found:");
+        String location = askFilled("Location found:");
         if (location == null) return;
 
         items.insert(new Item(id, description, category, date, location));
@@ -176,15 +192,15 @@ public class Main { // builds the window and runs the action behind every button
             show("  The missing-report list is full.");
             return;
         }
-        String name = ask("Your name:");
+        String name = askFilled("Your name:");
         if (name == null) return;
-        String contact = ask("Contact:");
+        String contact = askFilled("Contact:");
         if (contact == null) return;
-        String description = ask("What did you lose:");
+        String description = askFilled("What did you lose:");
         if (description == null) return;
-        String date = ask("Date lost (yyyy-mm-dd):");
+        String date = askFilled("Date lost (yyyy-mm-dd):");
         if (date == null) return;
-        String location = ask("Where:");
+        String location = askFilled("Where:");
         if (location == null) return;
 
         missing[missingCount] = new MissingReport(name, contact, description, date, location);
@@ -327,21 +343,22 @@ public class Main { // builds the window and runs the action behind every button
             show("  No item with this id.");
             return;
         }
-        String status = ask("New status (stored / disposed):");
+        String status = ask("New status (stored / claimed / disposed):");
         if (status == null) return;
         status = status.toLowerCase();
-        if (status.equals("claimed")) { //claimed only comes from a claim staff verified
-            show("  An item can only be claimed through the claim buttons (8 and 9).");
+        if (!status.equals("stored") && !status.equals("claimed") && !status.equals("disposed")) {
+            show("  Status must be stored, claimed or disposed.");
             return;
         }
-        if (!status.equals("stored") && !status.equals("disposed")) {
-            show("  Status must be stored or disposed.");
-            return;
+        String action = status;
+        if (status.equals("claimed")) { // set by hand: no claim row and no verification behind it
+            action = "claimed manually";
+            show("  Warning: item #" + id + " is marked claimed by hand, with no claim and no verification.");
         }
         item.status = status;
         Database.updateStatus(id, status);
-        history.add(status, id, LocalDate.now().toString());
-        Database.saveHistory(status, id, LocalDate.now().toString());
+        history.add(action, id, LocalDate.now().toString());
+        Database.saveHistory(action, id, LocalDate.now().toString());
         show("  Item #" + id + " is now " + status + ".");
     }
 

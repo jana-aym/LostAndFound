@@ -82,16 +82,6 @@ public class BST { // binary search tree of the items, keyed by id
         fillInOrder(node.right, out, pos);
     }
 
-    String printInOrder() { //print by id order
-        Item[] all = inOrder();
-        if (all.length == 0) return "(no items yet)"; //returns the text instead of printing it, so the GUI decides where it goes
-        String result = "";
-        for (int i = 0; i < all.length; i++) {
-            result += all[i] + "\n";
-        }
-        return result;
-    }
-
     String printByCategory(String category) { //items of one category
         if (category.trim().equals("")) return "(type a category to search)";
         Item[] all = inOrder();
@@ -133,12 +123,18 @@ public class BST { // binary search tree of the items, keyed by id
         return result;
     }
 
-    String printByDescription(String keyword) { //items whose description contains the keyword
+    String printByDescription(String keyword) { //items whose description has every word typed, in any order
         if (keyword.trim().equals("")) return "(type a word to search for)";
         Item[] all = inOrder();
         String result = "";
+        String[] words = keyword.toLowerCase().trim().split("\\s+"); //one word per place
         for (int i = 0; i < all.length; i++) {
-            if (all[i].description.toLowerCase().contains(keyword.toLowerCase())) {
+            String text = all[i].description.toLowerCase();
+            boolean everyWord = true;
+            for (int w = 0; w < words.length; w++) {
+                if (!text.contains(words[w])) everyWord = false; //one missing word is enough to skip the item
+            }
+            if (everyWord) {
                 result += all[i] + "\n";
             }
         }

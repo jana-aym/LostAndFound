@@ -16,7 +16,8 @@ public class Sorting { // the two sorts used in the project, both selection sort
         for (int i = 0; i < items.length - 1; i++) {
             int min = i; //assume i is the oldest
             for (int j = i + 1; j < items.length; j++) { //look at items after i
-                if (items[j].dateFound.compareTo(items[min].dateFound) < 0) { //compare i to j = compareTo returns negative number if j older than min
+                int cmp = items[j].dateFound.compareTo(items[min].dateFound); //compare i to j = compareTo returns negative number if j older than min
+                if (cmp < 0 || (cmp == 0 && items[j].id < items[min].id)) { //same date -> the smaller id comes first, so the order never changes
                     min = j; //make it the min
                 }
             }
