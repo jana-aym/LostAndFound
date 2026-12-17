@@ -27,6 +27,23 @@ public class BST { // binary search tree of the items, keyed by id
         return node;
     }
 
+    // build the tree from items that are already in id order: the middle item
+    // becomes the root, then the middle of each half, so the tree stays short
+    void buildBalanced(Item[] sorted) {
+        count = 0;
+        root = buildFrom(sorted, 0, sorted.length - 1);
+    }
+
+    private Node buildFrom(Item[] sorted, int low, int high) {
+        if (low > high) return null; //empty half -> no node here
+        int mid = (low + high) / 2;
+        Node node = new Node(sorted[mid]);
+        count++;
+        node.left = buildFrom(sorted, low, mid - 1); //the smaller half goes left
+        node.right = buildFrom(sorted, mid + 1, high); //the bigger half goes right
+        return node;
+    }
+
     Item search(int id) {
         Node current = root;
         while (current != null) {

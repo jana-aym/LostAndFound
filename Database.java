@@ -211,15 +211,24 @@ public class Database {
         try {
             Statement st = connection.createStatement();
 
-            ResultSet rs = st.executeQuery("SELECT * FROM items");
+            ResultSet rs = st.executeQuery("SELECT * FROM items ORDER BY id");
+            int itemCount = 0; // count the rows first so the array has the right size
+            while (rs.next()) itemCount++;
+            rs.close();
+
+            rs = st.executeQuery("SELECT * FROM items ORDER BY id");
+            Item[] loaded = new Item[itemCount];
+            int pos = 0;
             while (rs.next()) { // one loop turn for each row
                 Item item = new Item(rs.getInt("id"), rs.getString("description"),
                         rs.getString("category"), rs.getString("dateFound"),
                         rs.getString("locationFound"));
                 item.status = rs.getString("status"); // the saved status (the constructor sets "stored")
-                items.insert(item); // back in the tree
+                loaded[pos] = item;
+                pos++;
             }
             rs.close();
+            items.buildBalanced(loaded); // the middle item becomes the root, so the tree stays short
 
             rs = st.executeQuery("SELECT * FROM claims WHERE COALESCE(outcome, 'pending') = 'pending' ORDER BY num"); // oldest pending first
             while (rs.next()) {

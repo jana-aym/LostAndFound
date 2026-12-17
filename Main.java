@@ -327,11 +327,15 @@ public class Main { // builds the window and runs the action behind every button
             show("  No item with this id.");
             return;
         }
-        String status = ask("New status (stored / claimed / disposed):");
+        String status = ask("New status (stored / disposed):");
         if (status == null) return;
         status = status.toLowerCase();
-        if (!status.equals("stored") && !status.equals("claimed") && !status.equals("disposed")) {
-            show("  Status must be stored, claimed or disposed.");
+        if (status.equals("claimed")) { //claimed only comes from a claim staff verified
+            show("  An item can only be claimed through the claim buttons (8 and 9).");
+            return;
+        }
+        if (!status.equals("stored") && !status.equals("disposed")) {
+            show("  Status must be stored or disposed.");
             return;
         }
         item.status = status;
