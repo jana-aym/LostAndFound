@@ -13,7 +13,7 @@
 public class HistoryList { //history of every action
     // one node in the list = one action
     private class Node {
-        String action;   // claim / returned / rejected / disposed / added -> action that can be taken
+        String action;   // added / claim / returned / rejected / stored / claimed manually / disposed
         int itemId;
         String date;
         Node next;

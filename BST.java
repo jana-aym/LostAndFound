@@ -94,7 +94,6 @@ public class BST { // binary search tree of the items, keyed by id
         if (result.equals("")) return "(nothing in this category)";
         return result;
     }
-    //.equalsIgnoreCase() search ignoring the capital letters
 
     String printByLocation(String location) { //items found in one location
         if (location.trim().equals("")) return "(type a location to search)";
@@ -141,6 +140,5 @@ public class BST { // binary search tree of the items, keyed by id
         if (result.equals("")) return "(no description matches)";
         return result;
     }
-    //.toLowerCase().contains(keyword.toLowerCase()) search for specific word in the description
 
 }

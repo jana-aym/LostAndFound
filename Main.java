@@ -158,32 +158,39 @@ public class Main { // builds the window and runs the action behind every button
         else show("  " + item);
     }
 
+    // a search that found nothing comes back as one short message in brackets,
+    // which sits two spaces in like every other line in the box
+    static void showSearch(String result) {
+        if (result.startsWith("(")) show("  " + result);
+        else show(result);
+    }
+
     // ---------- 3 ----------
     static void searchByCategory() {
         String category = ask("Category:");
         if (category == null) return;
-        show(items.printByCategory(category));
+        showSearch(items.printByCategory(category));
     }
 
     // ---------- 4 ----------
     static void searchByLocation() {
         String location = ask("Location:");
         if (location == null) return;
-        show(items.printByLocation(location));
+        showSearch(items.printByLocation(location));
     }
 
     // ---------- 5 ----------
     static void searchByDate() {
         String date = ask("Date (yyyy-mm-dd):");
         if (date == null) return;
-        show(items.printByDate(date));
+        showSearch(items.printByDate(date));
     }
 
     // ---------- 6 ----------
     static void searchByDescription() {
         String word = ask("Word in the description:");
         if (word == null) return;
-        show(items.printByDescription(word));
+        showSearch(items.printByDescription(word));
     }
 
     // ---------- 7 ----------
@@ -222,11 +229,11 @@ public class Main { // builds the window and runs the action behind every button
             show("  This item is already " + item.status + ".");
             return;
         }
-        String name = ask("Your name:");
+        String name = askFilled("Your name:");
         if (name == null) return;
-        String contact = ask("Contact:");
+        String contact = askFilled("Contact:");
         if (contact == null) return;
-        String details = ask("Identifying details only the owner knows:");
+        String details = askFilled("Identifying details only the owner knows:");
         if (details == null) return;
 
         claims.enqueue(name, contact, id, LocalDate.now().toString(), details);
@@ -246,7 +253,10 @@ public class Main { // builds the window and runs the action behind every button
         Item item = items.search(c.itemId);
 
         show("  Claim by " + c.claimerName + " on item #" + c.itemId);
-        if (item == null) { // the item may have been removed in the meantime
+        if (item == null) { // the item is not in the tree any more
+            history.add("rejected", c.itemId, LocalDate.now().toString());
+            Database.saveHistory("rejected", c.itemId, LocalDate.now().toString());
+            Database.markOldestClaimProcessed("rejected", false); // close it in the file too, so a restart does not bring it back
             show("  This item no longer exists. Claim closed.");
             return;
         }

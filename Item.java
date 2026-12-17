@@ -37,5 +37,4 @@ public class Item { // one found item: only the data, no methods that do work
                 + " | " + dateFound + " | " + locationFound + " | " + status;
     }
 
-
 }
