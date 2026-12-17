@@ -3,8 +3,8 @@ public class ClaimQueue { // the queue of claims: first come, first served
     private Claim rear;
     private int count;
 
-    void enqueue(String claimerName, String contact, int itemId, String date) {
-        Claim c = new Claim(claimerName, contact, itemId, date);
+    void enqueue(String claimerName, String contact, int itemId, String date, String identifyingDetails) {
+        Claim c = new Claim(claimerName, contact, itemId, date, identifyingDetails);
         if (rear == null) { //if queue empty -> insert first element
             front = c;
             rear = c;

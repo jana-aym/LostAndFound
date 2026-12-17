@@ -61,10 +61,12 @@ public class Main { // builds the window and runs the action behind every button
         addButton(buttons, "8. Make a claim on an item", () -> makeClaim());
         addButton(buttons, "9. Process the next pending claim", () -> processNextClaim());
         addButton(buttons, "10. Show all items sorted by date found", () -> showByDate());
-        addButton(buttons, "11. Show unclaimed items sorted by category", () -> showUnclaimedByCategory());
+        addButton(buttons, "11. Show unclaimed items (by date or category)", () -> showUnclaimedByCategory());
         addButton(buttons, "12. Show pending claims queue", () -> show(claims.printAll()));
         addButton(buttons, "13. Show history", () -> show(history.printAll()));
         addButton(buttons, "14. Show missing-item reports", () -> showMissingReports());
+        addButton(buttons, "15. Change an item's status", () -> changeStatus());
+        addButton(buttons, "16. Search missing-item reports", () -> searchMissingReports());
         addButton(buttons, "Clear screen", () -> output.setText(""));
         addButton(buttons, "0. Exit", () -> System.exit(0));
         frame.add(buttons, BorderLayout.WEST);
@@ -207,10 +209,12 @@ public class Main { // builds the window and runs the action behind every button
         if (name == null) return;
         String contact = ask("Contact:");
         if (contact == null) return;
+        String details = ask("Identifying details only the owner knows:");
+        if (details == null) return;
 
-        claims.enqueue(name, contact, id, LocalDate.now().toString());
+        claims.enqueue(name, contact, id, LocalDate.now().toString(), details);
         history.add("claim", id, LocalDate.now().toString());
-        Database.saveClaim(name, contact, id, LocalDate.now().toString());
+        Database.saveClaim(name, contact, id, LocalDate.now().toString(), details);
         Database.saveHistory("claim", id, LocalDate.now().toString());
         show("  Claim added. Position in the queue: " + claims.size());
     }
@@ -234,15 +238,22 @@ public class Main { // builds the window and runs the action behind every button
 
         // yes / no window
         int answer = JOptionPane.showConfirmDialog(null,
-                "Was ownership verified with the identifying details?",
+                "Was ownership verified with the identifying details?\n\nGiven: " + c.identifyingDetails,
                 "Verify claim", JOptionPane.YES_NO_OPTION);
+        c.verified = (answer == JOptionPane.YES_OPTION); // record the staff answer on the claim
 
         if (answer == JOptionPane.YES_OPTION) { // ownership confirmed
-            item.status = "claimed"; // the item is no longer stored
-            Database.updateStatus(c.itemId, "claimed");
-            history.add("returned", c.itemId, LocalDate.now().toString());
-            Database.saveHistory("returned", c.itemId, LocalDate.now().toString());
-            show("  Item #" + c.itemId + " returned to " + c.claimerName + ".");
+            if (!item.status.equals("stored")) { // someone already took it
+                history.add("rejected", c.itemId, LocalDate.now().toString());
+                Database.saveHistory("rejected", c.itemId, LocalDate.now().toString());
+                show("  Item #" + c.itemId + " is already " + item.status + ". Claim rejected.");
+            } else {
+                item.status = "claimed"; // the item is no longer stored
+                Database.updateStatus(c.itemId, "claimed");
+                history.add("returned", c.itemId, LocalDate.now().toString());
+                Database.saveHistory("returned", c.itemId, LocalDate.now().toString());
+                show("  Item #" + c.itemId + " returned to " + c.claimerName + ".");
+            }
         } else { // not confirmed
             history.add("rejected", c.itemId, LocalDate.now().toString());
             Database.saveHistory("rejected", c.itemId, LocalDate.now().toString());
@@ -281,8 +292,15 @@ public class Main { // builds the window and runs the action behind every button
                 k++;
             }
         }
-        Sorting.byCategory(result); // sort that copy by category, then by id
-        show("  Unclaimed items, grouped by category:");
+        String how = ask("Sort by date found (d) or by category (c)?");
+        if (how == null) return;
+        if (how.equalsIgnoreCase("d")) {
+            Sorting.byDateFound(result); // oldest found first
+            show("  Unclaimed items, oldest found first:");
+        } else {
+            Sorting.byCategory(result); // category, then id
+            show("  Unclaimed items, grouped by category:");
+        }
         for (int i = 0; i < result.length; i++) show("  " + result[i]);
     }
 
@@ -295,6 +313,46 @@ public class Main { // builds the window and runs the action behind every button
         for (int i = 0; i < missingCount; i++) { // only the used places
             show("  " + (i + 1) + ") " + missing[i]);
         }
+    }
+
+    // ---------- 15 ----------
+    static void changeStatus() {
+        int id = readInt("Item id:");
+        if (id < 0) return;
+        Item item = items.search(id);
+        if (item == null) {
+            show("  No item with this id.");
+            return;
+        }
+        String status = ask("New status (stored / claimed / disposed):");
+        if (status == null) return;
+        status = status.toLowerCase();
+        if (!status.equals("stored") && !status.equals("claimed") && !status.equals("disposed")) {
+            show("  Status must be stored, claimed or disposed.");
+            return;
+        }
+        item.status = status;
+        Database.updateStatus(id, status);
+        history.add(status, id, LocalDate.now().toString());
+        Database.saveHistory(status, id, LocalDate.now().toString());
+        show("  Item #" + id + " is now " + status + ".");
+    }
+
+    // ---------- 16 ----------
+    static void searchMissingReports() {
+        String word = ask("Word in the description, location or name:");
+        if (word == null) return;
+        String w = word.toLowerCase();
+        int found = 0;
+        for (int i = 0; i < missingCount; i++) {
+            if (missing[i].description.toLowerCase().contains(w)
+                    || missing[i].locationLost.toLowerCase().contains(w)
+                    || missing[i].personName.toLowerCase().contains(w)) {
+                show("  " + (i + 1) + ") " + missing[i]);
+                found++;
+            }
+        }
+        if (found == 0) show("  (no report matches)");
     }
 
     // sample data so the program can be demonstrated straight away

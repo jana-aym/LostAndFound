@@ -67,7 +67,7 @@ public class BST { // binary search tree of the items, keyed by id
         Item[] all = inOrder();
         String result = "";
         for (int i = 0; i < all.length; i++) {
-            if (all[i].category.equalsIgnoreCase(category)) {
+            if (all[i].category.toLowerCase().contains(category.toLowerCase())) {
                 result += all[i] + "\n";
             }
         }
@@ -80,7 +80,7 @@ public class BST { // binary search tree of the items, keyed by id
         Item[] all = inOrder();
         String result = "";
         for (int i = 0; i < all.length; i++) {
-            if (all[i].locationFound.equalsIgnoreCase(location)) {
+            if (all[i].locationFound.toLowerCase().contains(location.toLowerCase())) {
                 result += all[i] + "\n";
             }
         }
@@ -93,7 +93,7 @@ public class BST { // binary search tree of the items, keyed by id
         Item[] all = inOrder();
         String result = "";
         for (int i = 0; i < all.length; i++) {
-            if (all[i].dateFound.equals(date)) {
+            if (all[i].dateFound.contains(date)) { // "2026-12" finds every December item
                 result += all[i] + "\n";
             }
         }

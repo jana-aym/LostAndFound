@@ -22,7 +22,9 @@ public class Database {
             // claims has its own number (AUTOINCREMENT) so we know which claim is the oldest (database calculates it automatically = biggest num + 1 each time)
             st.execute("CREATE TABLE IF NOT EXISTS claims ("
                     + "num INTEGER PRIMARY KEY AUTOINCREMENT, claimerName TEXT, contact TEXT, "
-                    + "itemId INTEGER, date TEXT)");
+                    + "itemId INTEGER, date TEXT, identifyingDetails TEXT)");
+            // adds the column to a database file created before this change
+            try { st.execute("ALTER TABLE claims ADD COLUMN identifyingDetails TEXT"); } catch (SQLException exists) { }
             st.execute("CREATE TABLE IF NOT EXISTS history ("
                     + "num INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, itemId INTEGER, date TEXT)");
             st.execute("CREATE TABLE IF NOT EXISTS missing ("
@@ -89,15 +91,16 @@ public class Database {
         }
     }
 
-    static void saveClaim(String claimerName, String contact, int itemId, String date) {
+    static void saveClaim(String claimerName, String contact, int itemId, String date, String identifyingDetails) {
         if (connection == null) return;
         try {
             PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO claims (claimerName, contact, itemId, date) VALUES (?, ?, ?, ?)");
+                    "INSERT INTO claims (claimerName, contact, itemId, date, identifyingDetails) VALUES (?, ?, ?, ?, ?)");
             ps.setString(1, claimerName);
             ps.setString(2, contact);
             ps.setInt(3, itemId);
             ps.setString(4, date);
+            ps.setString(5, identifyingDetails);
             ps.executeUpdate();
             ps.close();
         } catch (SQLException e) {
@@ -186,7 +189,7 @@ public class Database {
             rs = st.executeQuery("SELECT * FROM claims ORDER BY num"); // oldest first, so the queue keeps its order
             while (rs.next()) {
                 claims.enqueue(rs.getString("claimerName"), rs.getString("contact"),
-                        rs.getInt("itemId"), rs.getString("date"));
+                        rs.getInt("itemId"), rs.getString("date"), rs.getString("identifyingDetails"));
             }
             rs.close();
 
