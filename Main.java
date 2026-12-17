@@ -40,7 +40,7 @@ public class Main { // builds the window and runs the action behind every button
         // ---------- the window ----------
         JFrame frame = new JFrame("CAMPUS LOST AND FOUND");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(900, 560);
+        frame.setSize(1240, 620);
         frame.setLayout(new BorderLayout());
 
         output.setEditable(false);
